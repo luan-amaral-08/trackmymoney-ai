@@ -3,6 +3,8 @@ import {
   isPeriodPreset,
   PERIOD_LABELS,
   resolvePeriod,
+  toLocalDay,
+  todayLocalDay,
   type PeriodPreset,
 } from '@/lib/period';
 
@@ -12,6 +14,13 @@ const validPresets: PeriodPreset[] = [
   'last-3-months',
   'this-year',
 ];
+
+describe('local days', () => {
+  it('formats local date parts and uses them for today', () => {
+    expect(toLocalDay(new Date(2026, 1, 3, 23, 59))).toBe('2026-02-03');
+    expect(todayLocalDay()).toBe(toLocalDay(new Date()));
+  });
+});
 
 describe('resolvePeriod', () => {
   it('resolves last month across the January year boundary', () => {

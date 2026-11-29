@@ -58,5 +58,14 @@ describe('useTransactionFilters', () => {
       expect(screen.getByTestId('search')).toBeEmptyDOMElement();
       expect(screen.getByTestId('filters').textContent).toBe('{"page":1}');
     });
+
+  });
+
+  it('preserves the new parameter when clearing filters', async () => {
+    renderProbe('/transactions?new=1&type=INCOME');
+    expect(screen.getByTestId('filters')).toHaveTextContent('"type":"INCOME"');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await waitFor(() => expect(screen.getByTestId('search')).toHaveTextContent('?new=1'));
+    expect(screen.getByTestId('filters')).toHaveTextContent('{"page":1}');
   });
 });

@@ -1,8 +1,22 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import { unwrap } from '@/lib/api/unwrap';
 import { queryKeys } from '@/lib/query-keys';
 import type { TransactionFilters } from './filters';
+import type { CreateTransactionBody } from './transaction-form';
+
+export function useCreateTransaction() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateTransactionBody) => unwrap(api.POST('/transactions', { body })),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all }),
+      ]);
+    },
+  });
+}
 
 export function useTransactions(filters: TransactionFilters) {
   return useQuery({

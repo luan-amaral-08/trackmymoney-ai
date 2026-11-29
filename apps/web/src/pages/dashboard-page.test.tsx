@@ -74,7 +74,7 @@ describe('DashboardPage', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Add your first transaction' }),
-    ).toHaveAttribute('href', '/transactions');
+    ).toHaveAttribute('href', '/transactions?new=1');
     expect(screen.queryByTestId('summary-cards')).not.toBeInTheDocument();
     expect(screen.queryByTestId('monthly-chart')).not.toBeInTheDocument();
     expect(screen.queryByTestId('category-chart')).not.toBeInTheDocument();

@@ -14,7 +14,7 @@ import { hasActiveFilters } from './filters';
 import { useAccounts, useTransactions } from './hooks';
 import { useTransactionFilters } from './use-transaction-filters';
 
-export function TransactionsTable() {
+export function TransactionsTable({ onAddTransaction }: { onAddTransaction?: () => void }) {
   const { filters, clearFilters } = useTransactionFilters();
   const transactions = useTransactions(filters);
   const accounts = useAccounts();
@@ -62,9 +62,10 @@ export function TransactionsTable() {
         </Button>
       </div>
     ) : (
-      <p className="py-10 text-center text-sm text-muted-foreground">
-        No transactions yet.
-      </p>
+      <div className="flex flex-col items-center gap-3 py-10">
+        <p className="text-sm text-muted-foreground">No transactions yet.</p>
+        <Button onClick={onAddTransaction}>Add transaction</Button>
+      </div>
     );
   }
 

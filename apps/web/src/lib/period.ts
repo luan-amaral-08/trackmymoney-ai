@@ -20,11 +20,15 @@ export function isPeriodPreset(value: unknown): value is PeriodPreset {
   );
 }
 
-function formatLocalDay(date: Date): string {
+export function toLocalDay(date: Date): string {
   const year = date.getFullYear().toString().padStart(4, '0');
   const month = (date.getMonth() + 1).toString().padStart(2, '0');
   const day = date.getDate().toString().padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+export function todayLocalDay(): string {
+  return toLocalDay(new Date());
 }
 
 export function resolvePeriod(
@@ -43,20 +47,20 @@ export function resolvePeriod(
 
   if (preset === 'this-month') {
     return {
-      from: formatLocalDay(new Date(year, month, 1)),
-      to: formatLocalDay(new Date(year, month + 1, 0)),
+      from: toLocalDay(new Date(year, month, 1)),
+      to: toLocalDay(new Date(year, month + 1, 0)),
     };
   }
 
   if (preset === 'last-month') {
     return {
-      from: formatLocalDay(new Date(year, month - 1, 1)),
-      to: formatLocalDay(new Date(year, month, 0)),
+      from: toLocalDay(new Date(year, month - 1, 1)),
+      to: toLocalDay(new Date(year, month, 0)),
     };
   }
 
   return {
-    from: formatLocalDay(new Date(year, month - 2, 1)),
-    to: formatLocalDay(new Date(year, month + 1, 0)),
+    from: toLocalDay(new Date(year, month - 2, 1)),
+    to: toLocalDay(new Date(year, month + 1, 0)),
   };
 }
