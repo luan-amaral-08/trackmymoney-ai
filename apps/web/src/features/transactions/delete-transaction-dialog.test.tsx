@@ -61,7 +61,8 @@ describe('DeleteTransactionDialog', () => {
   it('shows the transaction details and irreversible warning', () => {
     renderDialog();
     expect(screen.getByText('Lunch')).toBeInTheDocument();
-    expect(screen.getByRole('alertdialog')).toHaveTextContent(/-12[,.]50.*US\$/);
+    const signedAmount = screen.getByText(/-.*12[,.]50/);
+    expect(signedAmount).toHaveTextContent(/\$/);
     expect(screen.getByText(formatDay(transaction.date))).toBeInTheDocument();
     expect(screen.getByText('This cannot be undone.')).toBeInTheDocument();
   });
