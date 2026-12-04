@@ -1,18 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { parseAmount } from '@/lib/amount';
 import { ApiError } from '@/lib/api/unwrap';
-import { formatMoney } from '@/lib/format';
 import { todayLocalDay } from '@/lib/period';
 import { useAccounts, useCategories, useCreateTransaction } from './hooks';
 import { categoriesForType, defaultFormValues, toCreateBody, transactionFormSchema } from './transaction-form';
+import { TransactionFormFields } from './transaction-form-fields';
 import type { TransactionFormValues } from './transaction-form';
 
 type Props = {
@@ -33,7 +29,7 @@ export function CreateTransactionDialog({ open, onOpenChange, onCreated }: Props
     reValidateMode: 'onChange',
     defaultValues: defaultFormValues({ accounts: [], today: todayLocalDay() }),
   });
-  const { reset, getValues, setValue, control } = form;
+  const { reset, getValues, setValue } = form;
 
   useEffect(() => {
     if (open) {
@@ -49,13 +45,6 @@ export function CreateTransactionDialog({ open, onOpenChange, onCreated }: Props
     }
   }, [open, accounts.data, getValues, setValue]);
 
-  const type = useWatch({ control, name: 'type' });
-  const amount = useWatch({ control, name: 'amount' });
-  const accountId = useWatch({ control, name: 'accountId' });
-  const categoryId = useWatch({ control, name: 'categoryId' });
-  const availableCategories = categoriesForType(categories.data ?? [], type);
-  const account = accounts.data?.find((item) => item.id === accountId);
-  const parsedAmount = parseAmount(amount);
   const errors = form.formState.errors;
   const loading = accounts.isPending || categories.isPending;
   const failed = accounts.isError || categories.isError;
@@ -114,72 +103,19 @@ export function CreateTransactionDialog({ open, onOpenChange, onCreated }: Props
           </div>
         )}
         <form className="space-y-4" noValidate onSubmit={(event) => void form.handleSubmit(submit)(event)}>
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Type</legend>
-            <RadioGroup value={type} onValueChange={(value) => {
-              if (value !== 'EXPENSE' && value !== 'INCOME') return;
+          <TransactionFormFields
+            form={form}
+            accounts={accounts.data ?? []}
+            categories={categories.data ?? []}
+            idPrefix="create"
+            showNoCategories={!loading && !failed}
+            onTypeChange={(value) => {
               setValue('type', value, { shouldDirty: true, shouldValidate: true });
               if (!categoriesForType(categories.data ?? [], value).some((item) => item.id === getValues('categoryId'))) {
                 setValue('categoryId', '', { shouldDirty: true });
               }
-            }}>
-              <label className="flex items-center gap-2"><RadioGroupItem value="EXPENSE" /> Expense</label>
-              <label className="flex items-center gap-2"><RadioGroupItem value="INCOME" /> Income</label>
-            </RadioGroup>
-          </fieldset>
-          <div className="space-y-2">
-            <label htmlFor="create-amount">Amount</label>
-            <Input id="create-amount" inputMode="decimal" autoComplete="off" placeholder="0.00"
-              aria-invalid={Boolean(errors.amount)} aria-describedby={errors.amount ? 'create-amount-error' : undefined}
-              {...form.register('amount')} />
-            {parsedAmount.ok && account && <p>= {formatMoney(parsedAmount.cents, account.currency)}</p>}
-            {errors.amount?.message && <p id="create-amount-error" className="text-sm text-destructive">{errors.amount.message}</p>}
-          </div>
-          <div className="space-y-2">
-            <label htmlFor="create-description">Description</label>
-            <Input id="create-description" aria-invalid={Boolean(errors.description)}
-              aria-describedby={errors.description ? 'create-description-error' : undefined} {...form.register('description')} />
-            {errors.description?.message && <p id="create-description-error" className="text-sm text-destructive">{errors.description.message}</p>}
-          </div>
-          <div className="space-y-2">
-            <label htmlFor="create-merchant">Merchant (optional)</label>
-            <Input id="create-merchant" aria-invalid={Boolean(errors.merchant)}
-              aria-describedby={errors.merchant ? 'create-merchant-error' : undefined} {...form.register('merchant')} />
-            {errors.merchant?.message && <p id="create-merchant-error" className="text-sm text-destructive">{errors.merchant.message}</p>}
-          </div>
-          <div className="space-y-2">
-            <label htmlFor="create-date">Date</label>
-            <Input id="create-date" type="date" aria-invalid={Boolean(errors.date)}
-              aria-describedby={errors.date ? 'create-date-error' : undefined} {...form.register('date')} />
-            {errors.date?.message && <p id="create-date-error" className="text-sm text-destructive">{errors.date.message}</p>}
-          </div>
-          <div className="space-y-2">
-            <label htmlFor="create-category">Category</label>
-            <Select value={categoryId || null} onValueChange={(value) => setValue('categoryId', value ?? '', { shouldDirty: true, shouldValidate: true })}>
-              <SelectTrigger id="create-category" className="w-full" aria-invalid={Boolean(errors.categoryId)}
-                aria-describedby={errors.categoryId ? 'create-category-error' : undefined}>
-                <SelectValue>{availableCategories.find((item) => item.id === categoryId)?.name ?? 'Select a category'}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {availableCategories.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            {!loading && !failed && availableCategories.length === 0 && <p>No categories for this type</p>}
-            {errors.categoryId?.message && <p id="create-category-error" className="text-sm text-destructive">{errors.categoryId.message}</p>}
-          </div>
-          {(accounts.data?.length ?? 0) > 1 && (
-            <div className="space-y-2">
-              <label htmlFor="create-account">Account</label>
-              <Select value={accountId || null} onValueChange={(value) => setValue('accountId', value ?? '', { shouldDirty: true, shouldValidate: true })}>
-                <SelectTrigger id="create-account" className="w-full" aria-invalid={Boolean(errors.accountId)}
-                  aria-describedby={errors.accountId ? 'create-account-error' : undefined}>
-                  <SelectValue>{account?.name ?? 'Select an account'}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>{accounts.data?.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-          )}
-          {errors.accountId?.message && <p id="create-account-error" className="text-sm text-destructive">{errors.accountId.message}</p>}
+            }}
+          />
           {errors.root?.server?.message && <Alert variant="destructive">{errors.root.server.message}</Alert>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => changeOpen(false)}>Cancel</Button>

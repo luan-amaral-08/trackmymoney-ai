@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatDay, formatSignedMoney } from '@/lib/format';
@@ -152,5 +153,27 @@ describe('TransactionsTable', () => {
     renderTable();
 
     expect(screen.getByRole('status', { busy: true })).toBeInTheDocument();
+  });
+
+  it('renders accessible actions in table and mobile rows and opens the menu by keyboard', async () => {
+    setSuccess();
+    const onEdit = vi.fn();
+    const onDelete = vi.fn();
+    render(
+      <MemoryRouter initialEntries={['/transactions']}>
+        <TransactionsTable onEdit={onEdit} onDelete={onDelete} />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByRole('button', { name: 'Actions for Groceries' })).toHaveLength(2);
+    const user = userEvent.setup();
+    const action = screen.getAllByRole('button', { name: 'Actions for Groceries' })[0];
+    action.focus();
+    await user.keyboard('{Enter}');
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    expect(onEdit).toHaveBeenCalledWith(transactions[1]);
+    screen.getAllByRole('button', { name: 'Actions for Groceries' })[0].focus();
+    await user.keyboard('{Enter}');
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    expect(onDelete).toHaveBeenCalledWith(transactions[1]);
   });
 });

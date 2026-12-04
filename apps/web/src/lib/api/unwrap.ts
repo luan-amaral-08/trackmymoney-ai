@@ -32,3 +32,12 @@ export async function unwrap<T>(
   }
   return data;
 }
+
+export async function unwrapVoid(
+  request: Promise<{ error?: unknown; response: Response }>,
+): Promise<void> {
+  const { error, response } = await request;
+  if (!response.ok || error !== undefined) {
+    throw new ApiError(response.status, extractMessage(error) ?? response.statusText);
+  }
+}

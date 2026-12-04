@@ -10,11 +10,19 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { formatDay, formatSignedMoney } from '@/lib/format';
+import type { Transaction } from './transaction-form';
+import { TransactionRowActions } from './transaction-row-actions';
 import { hasActiveFilters } from './filters';
 import { useAccounts, useTransactions } from './hooks';
 import { useTransactionFilters } from './use-transaction-filters';
 
-export function TransactionsTable({ onAddTransaction }: { onAddTransaction?: () => void }) {
+type Props = {
+  onAddTransaction?: () => void;
+  onEdit?: (transaction: Transaction) => void;
+  onDelete?: (transaction: Transaction) => void;
+};
+
+export function TransactionsTable({ onAddTransaction, onEdit, onDelete }: Props) {
   const { filters, clearFilters } = useTransactionFilters();
   const transactions = useTransactions(filters);
   const accounts = useAccounts();
@@ -85,6 +93,7 @@ export function TransactionsTable({ onAddTransaction }: { onAddTransaction?: () 
               <TableHead>Category</TableHead>
               <TableHead>Account</TableHead>
               <TableHead className="text-right">Amount</TableHead>
+              <TableHead><span className="sr-only">Actions</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -120,6 +129,13 @@ export function TransactionsTable({ onAddTransaction }: { onAddTransaction?: () 
                         : ' (expense)'}
                     </span>
                   </span>
+                </TableCell>
+                <TableCell>
+                  <TransactionRowActions
+                    description={transaction.description}
+                    onEdit={() => onEdit?.(transaction)}
+                    onDelete={() => onDelete?.(transaction)}
+                  />
                 </TableCell>
               </TableRow>
             ))}
@@ -163,6 +179,11 @@ export function TransactionsTable({ onAddTransaction }: { onAddTransaction?: () 
                 {transaction.type === 'INCOME' ? ' (income)' : ' (expense)'}
               </span>
             </span>
+            <TransactionRowActions
+              description={transaction.description}
+              onEdit={() => onEdit?.(transaction)}
+              onDelete={() => onDelete?.(transaction)}
+            />
           </li>
         ))}
       </ul>
