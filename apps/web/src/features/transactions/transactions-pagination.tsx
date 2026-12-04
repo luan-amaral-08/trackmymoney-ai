@@ -8,20 +8,23 @@ export function TransactionsPagination() {
   const transactions = useTransactions(filters);
   const totalPages = transactions.data?.totalPages ?? 0;
   const total = transactions.data?.total ?? 0;
+  const hasData = transactions.data !== undefined;
 
   useEffect(() => {
+    const lastValidPage = Math.max(totalPages, 1);
     if (
-      totalPages > 0 &&
-      filters.page > totalPages &&
+      hasData &&
+      filters.page > lastValidPage &&
       !transactions.isPlaceholderData
     ) {
-      setFilters({ page: totalPages });
+      setFilters({ page: lastValidPage });
     }
   }, [
     filters.page,
     setFilters,
     totalPages,
     transactions.isPlaceholderData,
+    hasData,
   ]);
 
   return (

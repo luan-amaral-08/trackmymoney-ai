@@ -67,4 +67,14 @@ describe('TransactionsPagination', () => {
       expect(screen.getByText('Page 3 of 3 · 42 transactions')).toBeInTheDocument();
     });
   });
+
+  it('clamps to page one when the last transaction on a later page was deleted', async () => {
+    setPageData(0, 0);
+    renderPagination('/transactions?page=2');
+
+    await waitFor(() => {
+      expect(screen.getByTestId('search')).toBeEmptyDOMElement();
+      expect(screen.getByText('Page 1 of 0 · 0 transactions')).toBeInTheDocument();
+    });
+  });
 });

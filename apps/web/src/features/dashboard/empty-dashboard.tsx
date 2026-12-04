@@ -20,7 +20,7 @@ export function EmptyDashboard() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Link to="/transactions" className={buttonVariants()}>
+        <Link to="/transactions?new=1" className={buttonVariants()}>
           Add your first transaction
         </Link>
       </CardContent>

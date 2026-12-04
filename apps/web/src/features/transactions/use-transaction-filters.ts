@@ -48,7 +48,11 @@ export function useTransactionFilters() {
   );
 
   const clearFilters = useCallback(() => {
-    setSearchParams(new URLSearchParams(), { replace: true });
+    setSearchParams((current) => {
+      const next = new URLSearchParams();
+      if (current.has('new')) next.set('new', current.get('new') ?? '');
+      return next;
+    }, { replace: true });
   }, [setSearchParams]);
 
   return { filters, setFilters, clearFilters };
