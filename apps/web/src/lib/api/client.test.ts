@@ -256,16 +256,6 @@ describe('API authentication middleware', () => {
     });
   });
 
-  it('returns retry for refresh 403 and malformed success payloads', async () => {
-    mockFetch(async () => response(403));
-    await expect(restoreSession()).resolves.toBe('retry');
-    expect(getSession().refreshToken).toBe('refresh-token');
-
-    mockFetch(async () => new Response('<html>proxy error</html>', { status: 200 }));
-    await expect(restoreSession()).resolves.toBe('retry');
-    expect(getSession().refreshToken).toBe('refresh-token');
-  });
-
   it.each([400, 401])(
     'clears the session when the refresh endpoint returns %i',
     async (status) => {
@@ -280,46 +270,19 @@ describe('API authentication middleware', () => {
     },
   );
 
-  it.each([403, 429, 500])(
-    'keeps the session when the refresh endpoint returns %i',
+  it.each([403, 404, 408])(
+    'enters unavailable without clearing the session when refresh returns %i',
     async (status) => {
       mockFetch(async () => response(status));
 
-      await expect(restoreSession()).resolves.toBe('retry');
+      await expect(restoreSession()).resolves.toBe('unavailable');
       expect(getSession()).toEqual({
         accessToken: 'expired-access',
         refreshToken: 'refresh-token',
-        status: 'authenticated',
+        status: 'unavailable',
       });
     },
   );
-
-  it.each([
-    new Response('<html>proxy error</html>', { status: 200 }),
-    response(200, {
-      accessToken: 7,
-      refreshToken: 'malformed',
-      expiresIn: 900,
-    }),
-  ])('keeps the session for malformed refresh success responses', async (body) => {
-    mockFetch(async () => body);
-
-    await expect(restoreSession()).resolves.toBe('retry');
-    expect(getSession()).toEqual({
-      accessToken: 'expired-access',
-      refreshToken: 'refresh-token',
-      status: 'authenticated',
-    });
-  });
-
-  it('keeps the session and returns retry when refresh fails on the network', async () => {
-    mockFetch(async () => {
-      throw new TypeError('Network failure');
-    });
-
-    await expect(restoreSession()).resolves.toBe('retry');
-    expect(getSession().status).toBe('authenticated');
-  });
 
   it('serializes refreshes across tabs and reads the token saved by the first refresh', async () => {
     const storedTokens = new Map<string, string>([

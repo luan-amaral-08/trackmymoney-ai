@@ -236,6 +236,16 @@ describe('AuthService', () => {
       expect(prisma.refreshToken.updateMany).not.toHaveBeenCalled();
     });
 
+    it('rejects a token after its user was deleted and the token cascaded away', async () => {
+      prisma.refreshToken.findUnique.mockResolvedValue(null);
+
+      await expect(service.refresh(refreshToken)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(prisma.refreshToken.updateMany).not.toHaveBeenCalled();
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
+    });
+
     it('revokes all active tokens when a revoked token is reused', async () => {
       prisma.refreshToken.findUnique.mockResolvedValue({
         ...storedToken,

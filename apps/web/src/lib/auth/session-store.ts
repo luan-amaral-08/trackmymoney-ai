@@ -1,4 +1,8 @@
-export type SessionStatus = 'loading' | 'authenticated' | 'unauthenticated';
+export type SessionStatus =
+  | 'loading'
+  | 'authenticated'
+  | 'unauthenticated'
+  | 'unavailable';
 
 export interface SessionState {
   accessToken: string | null;
@@ -42,6 +46,7 @@ let session: SessionState = {
   refreshToken: initialRefreshToken,
   status: initialRefreshToken ? 'loading' : 'unauthenticated',
 };
+let sessionExpiredNotice = false;
 
 const subscribers = new Set<() => void>();
 
@@ -130,12 +135,29 @@ export function setSessionStatus(status: SessionStatus): void {
 }
 
 export function clearSession(): void {
+  clearSessionWithNotice(false);
+}
+
+export function clearSessionWithNotice(showNotice: boolean): void {
   writeStored(null);
+  sessionExpiredNotice = showNotice;
   updateSession({
     accessToken: null,
     refreshToken: null,
     status: 'unauthenticated',
   });
+}
+
+export function hasSessionExpiredNotice(): boolean {
+  return sessionExpiredNotice;
+}
+
+export function clearSessionExpiredNotice(): void {
+  if (!sessionExpiredNotice) {
+    return;
+  }
+  sessionExpiredNotice = false;
+  updateSession({ ...session });
 }
 
 export function subscribeToSession(subscriber: () => void): () => void {
