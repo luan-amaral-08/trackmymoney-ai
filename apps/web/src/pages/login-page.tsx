@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
@@ -14,14 +15,25 @@ import {
   loginSchema,
   type LoginFormValues,
 } from '@/lib/auth/validation';
-import { setSessionTokens } from '@/lib/auth/session-store';
+import {
+  clearSessionExpiredNotice,
+  hasSessionExpiredNotice,
+  setSessionTokens,
+} from '@/lib/auth/session-store';
 import { api } from '@/lib/api/client';
 
 export function LoginPage() {
+  const [showExpiredNotice] = useState(hasSessionExpiredNotice);
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
   });
+
+  useEffect(() => {
+    if (showExpiredNotice) {
+      clearSessionExpiredNotice();
+    }
+  }, [showExpiredNotice]);
 
   async function onSubmit(values: LoginFormValues) {
     form.clearErrors('root.server');
@@ -85,6 +97,11 @@ export function LoginPage() {
           <CardDescription>Sign in to manage your finances.</CardDescription>
         </CardHeader>
         <CardContent>
+          {showExpiredNotice && (
+            <p className="mb-5 text-sm" role="status">
+              Your session has expired. Please sign in again.
+            </p>
+          )}
           <form
             className="space-y-5"
             noValidate
