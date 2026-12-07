@@ -3,6 +3,7 @@ import { DeleteTransactionDialog } from '@/features/transactions/delete-transact
 import { EditTransactionDialog } from '@/features/transactions/edit-transaction-dialog';
 import { TransactionsPagination } from '@/features/transactions/transactions-pagination';
 import { TransactionsTable } from '@/features/transactions/transactions-table';
+import { useTransientMessage } from '@/lib/use-transient-message';
 import type { Transaction } from '@/features/transactions/transaction-form';
 
 export function TransactionsPage() {
@@ -10,8 +11,7 @@ export function TransactionsPage() {
   const [open, setOpen] = useState(() => searchParams.get('new') === '1');
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [deleting, setDeleting] = useState<Transaction | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const { message: status, announce } = useTransientMessage();
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
@@ -22,16 +22,6 @@ export function TransactionsPage() {
       }, { replace: true });
     }
   }, [searchParams, setSearchParams]);
-
-  useEffect(() => () => {
-    if (timer.current !== undefined) clearTimeout(timer.current);
-  }, []);
-
-  function announce(message: string) {
-    setStatus(message);
-    if (timer.current !== undefined) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setStatus(null), 4000);
-  }
 
   return (
     <div className="space-y-6">
@@ -69,7 +59,7 @@ export function TransactionsPage() {
     </div>
   );
 }
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { CreateTransactionDialog } from '@/features/transactions/create-transaction-dialog';
