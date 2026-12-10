@@ -2,7 +2,7 @@
 
 TrackMyMoney AI is a personal-finance project for recording income and expenses, organizing them by account and category, and viewing totals over time. The repository is a pnpm monorepo containing a NestJS REST API and a React/Vite web app.
 
-> **Current status:** The API supports authentication, account/category/transaction management, and dashboard summaries. The web app is currently a small API health-status page; the full finance interface and AI-powered parsing/assistant features are not implemented yet.
+> **Current status:** The API supports authentication, account/category/transaction management, and dashboard summaries. The web app includes login and registration pages plus authenticated dashboard, transactions, categories, and accounts pages. AI-powered parsing and assistant features are not implemented yet.
 
 ## What it does
 
@@ -11,6 +11,7 @@ TrackMyMoney AI is a personal-finance project for recording income and expenses,
 - Supports multiple accounts and currencies.
 - Creates and manages income/expense categories and transactions.
 - Provides dashboard summaries, category breakdowns, monthly totals, and account balances.
+- Provides a web interface for reviewing dashboard metrics, filtering and managing transactions, and managing accounts and categories.
 - Restricts finance data to its owning user.
 - Exposes health checks at `GET /health` and `GET /health/db`.
 
@@ -73,7 +74,7 @@ From the repository root:
 
    The Vite app is available at `http://localhost:5173`. Its `VITE_API_URL` setting defaults to `http://localhost:3000`; if you override it, use a base URL without a trailing slash.
 
-The web page reports whether it can reach the API health endpoint. The finance API can be used directly at `http://localhost:3000`; protected endpoints require a bearer access token obtained from registration or login.
+Open `http://localhost:5173` to use the web app. Register or sign in to access the dashboard, transactions, categories, and accounts pages. The finance API can also be used directly at `http://localhost:3000`; protected endpoints require a bearer access token obtained from registration or login.
 
 ## API overview
 
