@@ -12,6 +12,7 @@ import { AccountModule } from './account/account.module.js';
 import { CategoryModule } from './category/category.module.js';
 import { TransactionModule } from './transaction/transaction.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
+import { AiModule } from './ai/ai.module.js';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { DashboardModule } from './dashboard/dashboard.module.js';
     CategoryModule,
     TransactionModule,
     DashboardModule,
+    AiModule,
   ],
   controllers: [AppController],
   providers: [

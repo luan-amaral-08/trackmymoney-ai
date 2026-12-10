@@ -6,7 +6,7 @@ import {
 import { UpdateTransactionDto } from './dto/update-transaction.dto.js';
 import { AccountService } from '../account/account.service.js';
 import { CategoryService } from '../category/category.service.js';
-import { TransactionSource, TransactionType } from '../generated/prisma/enums.js';
+import { TransactionSource } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTransactionDto } from './dto/create-transaction.dto.js';
 import { ListTransactionsQueryDto } from './dto/list-transactions-query.dto.js';
