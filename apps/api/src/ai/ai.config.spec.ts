@@ -11,11 +11,15 @@ describe('loadAiConfig', () => {
       maxConcurrentPerUser: 2,
       maxInputChars: 500,
       fakeDelayMs: 0,
+      proposalSecret: '',
     });
   });
 
   it('accepts exact true and valid boundaries', () => {
-    expect(loadAiConfig({ AI_ENABLED: 'true' }).enabled).toBe(true);
+    expect(loadAiConfig({
+      AI_ENABLED: 'true',
+      AI_PROPOSAL_SECRET: 'proposal-secret-with-at-least-32-chars',
+    }).enabled).toBe(true);
     expect(loadAiConfig({ AI_ENABLED: 'TRUE' }).enabled).toBe(false);
     expect(loadAiConfig({
       AI_USER_DAILY_LIMIT: '1000',

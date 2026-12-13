@@ -11,6 +11,7 @@ export interface AiConfig {
   maxConcurrentPerUser: number;
   maxInputChars: number;
   fakeDelayMs: number;
+  proposalSecret: string;
 }
 
 export const AI_CONFIG = Symbol('AI_CONFIG');
@@ -46,8 +47,14 @@ export function loadAiConfig(
     throw new Error(`AI_PROVIDER '${provider}' is not supported yet`);
   }
 
+  const enabled = env.AI_ENABLED === 'true';
+  const proposalSecret = env.AI_PROPOSAL_SECRET?.trim() ?? '';
+  if (enabled && proposalSecret.length < 32) {
+    throw new Error('AI_PROPOSAL_SECRET must be at least 32 characters when AI is enabled');
+  }
+
   return {
-    enabled: env.AI_ENABLED === 'true',
+    enabled,
     provider: 'fake',
     userDailyLimit: integerEnv(env, 'AI_USER_DAILY_LIMIT', 20, 0, 1000),
     globalDailyLimit: integerEnv(env, 'AI_GLOBAL_DAILY_LIMIT', 100, 0, 100000),
@@ -61,5 +68,6 @@ export function loadAiConfig(
     ),
     maxInputChars: integerEnv(env, 'AI_MAX_INPUT_CHARS', 500, 50, 5000),
     fakeDelayMs: integerEnv(env, 'AI_FAKE_DELAY_MS', 0, 0, 10000),
+    proposalSecret,
   };
 }

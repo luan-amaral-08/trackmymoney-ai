@@ -15,6 +15,7 @@ const config: AiConfig = {
   maxConcurrentPerUser: 2,
   maxInputChars: 500,
   fakeDelayMs: 0,
+  proposalSecret: 'test-proposal-secret-that-is-at-least-32',
 };
 
 describe('AiService', () => {

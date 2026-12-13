@@ -8,6 +8,13 @@ import { AiService } from './ai.service.js';
 import { AiController } from './ai.controller.js';
 import { loadAiConfig, type AiConfig } from './ai.config.js';
 import { FakeAiProvider } from './providers/fake-ai-provider.js';
+import { createParseTextFakeResult } from './features/parse-text/parse-text.fake.js';
+import { PARSE_TEXT_SCHEMA_NAME } from './features/parse-text/parse-text.schema.js';
+import { ParseTextService } from './features/parse-text/parse-text.service.js';
+import { AccountModule } from '../account/account.module.js';
+import { CategoryModule } from '../category/category.module.js';
+import { TransactionModule } from '../transaction/transaction.module.js';
+import { AuthModule } from '../auth/auth.module.js';
 
 const aiConfigProvider: Provider = {
   provide: AI_CONFIG,
@@ -25,12 +32,23 @@ const aiConfigProvider: Provider = {
 const aiProviderProvider: Provider = {
   provide: AI_PROVIDER,
   inject: [AI_CONFIG],
-  useFactory: (config: AiConfig): AiProvider =>
-    new FakeAiProvider(config.fakeDelayMs),
+  useFactory: (config: AiConfig): AiProvider => {
+    const provider = new FakeAiProvider(config.fakeDelayMs);
+    provider.register(PARSE_TEXT_SCHEMA_NAME, (request) =>
+      createParseTextFakeResult(request),
+    );
+    return provider;
+  },
 };
 
 @Module({
-  imports: [PrismaModule],
+  imports: [
+    PrismaModule,
+    AuthModule,
+    AccountModule,
+    CategoryModule,
+    TransactionModule,
+  ],
   controllers: [AiController],
   providers: [
     aiConfigProvider,
@@ -39,7 +57,8 @@ const aiProviderProvider: Provider = {
     AiUsageService,
     AiLimitsService,
     AiService,
+    ParseTextService,
   ],
-  exports: [AiService, AiLimitsService],
+  exports: [AiService, AiLimitsService, ParseTextService],
 })
 export class AiModule {}

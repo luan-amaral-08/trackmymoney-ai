@@ -40,7 +40,11 @@ export class JwtAuthGuard implements CanActivate {
       const payload = await this.jwt.verifyAsync<{
         sub: string;
         role: AuthUser['role'];
+        typ?: string;
       }>(token);
+      if (payload.typ && payload.typ !== 'access') {
+        throw new UnauthorizedException();
+      }
       request.user = { id: payload.sub, role: payload.role };
     } catch {
       throw new UnauthorizedException();

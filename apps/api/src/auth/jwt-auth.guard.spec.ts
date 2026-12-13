@@ -89,4 +89,17 @@ describe('JwtAuthGuard', () => {
     await expect(guard.canActivate(execution)).resolves.toBe(true);
     expect(request.user).toEqual({ id: 'user-id', role: 'USER' });
   });
+
+  it('rejects a proposal token', async () => {
+    const token = await jwt.signAsync({
+      sub: 'user-id',
+      typ: 'ai-proposal',
+      src: 'AI_TEXT',
+    });
+    const { execution } = context(`Bearer ${token}`);
+
+    await expect(guard.canActivate(execution)).rejects.toMatchObject({
+      status: 401,
+    });
+  });
 });
