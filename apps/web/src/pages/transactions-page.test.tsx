@@ -23,6 +23,9 @@ vi.mock('@/features/transactions/transactions-table', () => ({
     <button onClick={() => onDelete(pageMocks.transaction)}>Delete row</button>
   </>,
 }));
+vi.mock('@/features/ai/quick-add', () => ({
+  QuickAdd: () => null,
+}));
 vi.mock('@/features/transactions/create-transaction-dialog', () => ({
   CreateTransactionDialog: ({ open, onCreated }: { open: boolean; onCreated: () => void }) =>
     open ? <div role="dialog"><button onClick={onCreated}>Complete</button></div> : null,

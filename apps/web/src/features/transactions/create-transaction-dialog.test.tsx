@@ -10,6 +10,9 @@ const mocks = vi.hoisted(() => ({ accounts: vi.fn(), categories: vi.fn(), mutati
 vi.mock('./hooks', () => ({
   useAccounts: mocks.accounts, useCategories: mocks.categories, useCreateTransaction: mocks.mutation,
 }));
+vi.mock('@/features/ai/hooks', () => ({
+  useConfirmAiTransaction: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
 
 const account = { id: '123e4567-e89b-42d3-a456-426614174000', name: 'Cash', currency: 'EUR', isDefault: true };
 const food = { id: '123e4567-e89b-42d3-a456-426614174001', name: 'Food', type: 'EXPENSE', archivedAt: null };

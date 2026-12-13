@@ -10,6 +10,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDay, formatSignedMoney } from '@/lib/format';
 import { useRecentTransactions } from './hooks';
+import { AiBadge } from '@/features/transactions/ai-badge';
 
 const RECENT_LIMIT = 5;
 
@@ -61,6 +62,7 @@ export function RecentTransactions({ currency }: { currency: string }) {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">
                       {transaction.description}
+                      {(transaction.source === 'AI_TEXT' || transaction.source === 'AI_RECEIPT') && <AiBadge />}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
                       {formatDay(transaction.date)} · {transaction.category.name}

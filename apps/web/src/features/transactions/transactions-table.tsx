@@ -15,6 +15,7 @@ import { TransactionRowActions } from './transaction-row-actions';
 import { hasActiveFilters } from './filters';
 import { useAccounts, useTransactions } from './hooks';
 import { useTransactionFilters } from './use-transaction-filters';
+import { AiBadge } from './ai-badge';
 
 type Props = {
   onAddTransaction?: () => void;
@@ -101,7 +102,10 @@ export function TransactionsTable({ onAddTransaction, onEdit, onDelete }: Props)
               <TableRow key={transaction.id}>
                 <TableCell>{formatDay(transaction.date)}</TableCell>
                 <TableCell>
-                  <div className="font-medium">{transaction.description}</div>
+                  <div className="font-medium">
+                    {transaction.description}
+                    {(transaction.source === 'AI_TEXT' || transaction.source === 'AI_RECEIPT') && <AiBadge />}
+                  </div>
                   {transaction.merchant ? (
                     <div className="text-xs text-muted-foreground">
                       {transaction.merchant}
@@ -152,6 +156,7 @@ export function TransactionsTable({ onAddTransaction, onEdit, onDelete }: Props)
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">
                 {transaction.description}
+                {(transaction.source === 'AI_TEXT' || transaction.source === 'AI_RECEIPT') && <AiBadge />}
               </p>
               {transaction.merchant ? (
                 <p className="truncate text-xs text-muted-foreground">

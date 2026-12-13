@@ -17,9 +17,11 @@ type Props = {
   idPrefix: string;
   onTypeChange: (type: TransactionFormValues['type']) => void;
   showNoCategories?: boolean;
+  amountHint?: boolean;
+  categoryHint?: boolean;
 };
 
-export function TransactionFormFields({ form, accounts, categories, additionalCategory, idPrefix, onTypeChange, showNoCategories = true }: Props) {
+export function TransactionFormFields({ form, accounts, categories, additionalCategory, idPrefix, onTypeChange, showNoCategories = true, amountHint = false, categoryHint = false }: Props) {
   const { control, setValue } = form;
   const type = useWatch({ control, name: 'type' });
   const amount = useWatch({ control, name: 'amount' });
@@ -49,8 +51,9 @@ export function TransactionFormFields({ form, accounts, categories, additionalCa
       <div className="space-y-2">
         <label htmlFor={`${idPrefix}-amount`}>Amount</label>
         <Input id={`${idPrefix}-amount`} inputMode="decimal" autoComplete="off" placeholder="0.00"
-          aria-invalid={Boolean(errors.amount)} aria-describedby={errors.amount ? `${idPrefix}-amount-error` : undefined}
+          aria-invalid={Boolean(errors.amount)} aria-describedby={[errors.amount ? `${idPrefix}-amount-error` : '', amountHint ? `${idPrefix}-amount-hint` : ''].filter(Boolean).join(' ') || undefined}
           {...form.register('amount')} />
+        {amountHint && <p id={`${idPrefix}-amount-hint`} className="text-sm text-muted-foreground">Please fill this in.</p>}
         {parsedAmount.ok && account && <p>= {formatMoney(parsedAmount.cents, account.currency)}</p>}
         {errors.amount?.message && <p id={`${idPrefix}-amount-error`} className="text-sm text-destructive">{errors.amount.message}</p>}
       </div>
@@ -76,7 +79,7 @@ export function TransactionFormFields({ form, accounts, categories, additionalCa
         <label htmlFor={`${idPrefix}-category`}>Category</label>
         <Select value={categoryId || null} onValueChange={(value) => setValue('categoryId', value ?? '', { shouldDirty: true, shouldValidate: true })}>
           <SelectTrigger id={`${idPrefix}-category`} className="w-full" aria-invalid={Boolean(errors.categoryId)}
-            aria-describedby={errors.categoryId ? `${idPrefix}-category-error` : undefined}>
+            aria-describedby={[errors.categoryId ? `${idPrefix}-category-error` : '', categoryHint ? `${idPrefix}-category-hint` : ''].filter(Boolean).join(' ') || undefined}>
             <SelectValue>
               {selectedCategory
                 ? `${selectedCategory.name}${selectedCategory.archivedAt !== null ? ' (archived)' : ''}`
@@ -90,6 +93,7 @@ export function TransactionFormFields({ form, accounts, categories, additionalCa
           </SelectContent>
         </Select>
         {showNoCategories && availableCategories.length === 0 && <p>No categories for this type</p>}
+        {categoryHint && <p id={`${idPrefix}-category-hint`} className="text-sm text-muted-foreground">Please fill this in.</p>}
         {errors.categoryId?.message && <p id={`${idPrefix}-category-error`} className="text-sm text-destructive">{errors.categoryId.message}</p>}
       </div>
       {accounts.length > 1 && (

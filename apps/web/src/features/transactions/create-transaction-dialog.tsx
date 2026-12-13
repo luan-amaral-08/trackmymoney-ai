@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -7,6 +7,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { ApiError } from '@/lib/api/unwrap';
 import { todayLocalDay } from '@/lib/period';
 import { useAccounts, useCategories, useCreateTransaction } from './hooks';
+import { useConfirmAiTransaction } from '@/features/ai/hooks';
+import { proposalHints, proposalToFormValues, toConfirmBody, type AiSuggestion } from '@/features/ai/proposal';
 import { categoriesForType, defaultFormValues, toCreateBody, transactionFormSchema } from './transaction-form';
 import { TransactionFormFields } from './transaction-form-fields';
 import type { TransactionFormValues } from './transaction-form';
@@ -15,12 +17,16 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: () => void;
+  suggestion?: AiSuggestion;
+  initialValues?: TransactionFormValues;
 };
 
-export function CreateTransactionDialog({ open, onOpenChange, onCreated }: Props) {
+export function CreateTransactionDialog({ open, onOpenChange, onCreated, suggestion, initialValues }: Props) {
   const accounts = useAccounts();
   const categories = useCategories();
   const mutation = useCreateTransaction();
+  const confirmMutation = useConfirmAiTransaction();
+  const [expired, setExpired] = useState(false);
   const inFlight = useRef(false);
   const session = useRef(0);
   const form = useForm<TransactionFormValues>({
@@ -33,7 +39,11 @@ export function CreateTransactionDialog({ open, onOpenChange, onCreated }: Props
 
   useEffect(() => {
     if (open) {
-      reset(defaultFormValues({ accounts: accounts.data ?? [], today: todayLocalDay() }));
+      if (suggestion) {
+        reset(proposalToFormValues(suggestion.proposal, { accounts: accounts.data ?? [], today: todayLocalDay() }));
+      } else {
+        reset(initialValues ?? defaultFormValues({ accounts: accounts.data ?? [], today: todayLocalDay() }));
+      }
     }
     // Account data may arrive after opening; initialize it separately without clearing edits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -48,11 +58,13 @@ export function CreateTransactionDialog({ open, onOpenChange, onCreated }: Props
   const errors = form.formState.errors;
   const loading = accounts.isPending || categories.isPending;
   const failed = accounts.isError || categories.isError;
+  const hints = suggestion ? proposalHints(suggestion.proposal) : { amount: false, category: false };
 
   function changeOpen(next: boolean) {
+    if (next) setExpired(false);
     if (!next) {
       session.current += 1;
-      reset(defaultFormValues({ accounts: accounts.data ?? [], today: todayLocalDay() }));
+      reset(initialValues ?? defaultFormValues({ accounts: accounts.data ?? [], today: todayLocalDay() }));
     }
     onOpenChange(next);
   }
@@ -63,7 +75,28 @@ export function CreateTransactionDialog({ open, onOpenChange, onCreated }: Props
     const currentSession = session.current;
     form.clearErrors('root.server');
     try {
-      await mutation.mutateAsync(toCreateBody(values));
+      const clockExpired = suggestion && (
+        Date.now() >= new Date(suggestion.expiresAt).getTime() - 10_000
+      );
+      if (clockExpired) setExpired(true);
+      if (suggestion && !expired && !clockExpired) {
+        try {
+          await confirmMutation.mutateAsync(toConfirmBody(values, suggestion.proposalToken));
+        } catch (error) {
+          if (
+            error instanceof ApiError &&
+            error.status === 400 &&
+            error.message === 'This AI suggestion expired or is invalid. Please create it again.'
+          ) {
+            setExpired(true);
+            await mutation.mutateAsync(toCreateBody(values));
+          } else {
+            throw error;
+          }
+        }
+      } else {
+        await mutation.mutateAsync(toCreateBody(values));
+      }
     } catch (error) {
       if (session.current !== currentSession) return;
       let message = 'Could not save the transaction. Please try again.';
@@ -89,9 +122,22 @@ export function CreateTransactionDialog({ open, onOpenChange, onCreated }: Props
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Add transaction</DialogTitle>
+          <DialogTitle>{suggestion ? 'Review AI suggestion' : 'Add transaction'}</DialogTitle>
           <DialogDescription>Enter the transaction details.</DialogDescription>
         </DialogHeader>
+        {suggestion && !expired && (
+          <Alert>
+            <p>AI suggestion: please review every field before saving.</p>
+            {suggestion.warnings.length > 0 && (
+              <ul className="list-disc pl-5">
+                {suggestion.warnings.map((warning) => <li key={warning}>{warning}</li>)}
+              </ul>
+            )}
+          </Alert>
+        )}
+        {expired && (
+          <Alert>This suggestion expired, so it will be saved as a regular transaction.</Alert>
+        )}
         {loading && <p role="status">Loading accounts and categories…</p>}
         {failed && (
           <div role="alert">
@@ -109,6 +155,8 @@ export function CreateTransactionDialog({ open, onOpenChange, onCreated }: Props
             categories={categories.data ?? []}
             idPrefix="create"
             showNoCategories={!loading && !failed}
+            amountHint={hints.amount}
+            categoryHint={hints.category}
             onTypeChange={(value) => {
               setValue('type', value, { shouldDirty: true, shouldValidate: true });
               if (!categoriesForType(categories.data ?? [], value).some((item) => item.id === getValues('categoryId'))) {
@@ -119,8 +167,8 @@ export function CreateTransactionDialog({ open, onOpenChange, onCreated }: Props
           {errors.root?.server?.message && <Alert variant="destructive">{errors.root.server.message}</Alert>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => changeOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={loading || failed || mutation.isPending || form.formState.isSubmitting}>
-              {mutation.isPending || form.formState.isSubmitting ? 'Saving…' : 'Save transaction'}
+            <Button type="submit" disabled={loading || failed || mutation.isPending || confirmMutation.isPending || form.formState.isSubmitting}>
+              {mutation.isPending || confirmMutation.isPending || form.formState.isSubmitting ? 'Saving…' : 'Save transaction'}
             </Button>
           </div>
         </form>

@@ -3,6 +3,9 @@ import type { TransactionFilters } from '@/features/transactions/filters';
 export type Period = { from: string; to: string };
 
 export const queryKeys = {
+  ai: {
+    status: ['ai', 'status'] as const,
+  },
   dashboard: {
     all: ['dashboard'] as const,
     summary: (period: Period) => ['dashboard', 'summary', period] as const,
